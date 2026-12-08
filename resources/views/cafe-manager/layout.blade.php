@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@yield('title', 'Kelola Kafe') — Wikrama Hotel Bogor</title>
+    <link rel="icon" href="{{ asset('assets/hotel/wikrama-logo.png') }}">
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+</head>
+<body class="min-h-screen bg-secondary/30 text-foreground">
+    <header class="bg-foreground text-background">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+            <a href="{{ route('cafe-manager.menu-items.index') }}" class="font-serif text-xl">Wikrama Hotel <span class="text-accent text-sm">/ Kafe</span></a>
+            <div class="flex items-center gap-4 text-sm">
+                <a href="{{ route('cafe.index') }}" class="text-background/80 hover:text-accent">Lihat menu publik</a>
+                <form method="POST" action="{{ route('logout') }}">@csrf<button class="text-background/80 hover:text-accent">Keluar</button></form>
+            </div>
+        </div>
+    </header>
+    <main class="max-w-7xl mx-auto px-6 py-10">
+        @if (session('status'))<div class="mb-6 p-4 bg-card border border-border text-sm" role="status">{{ session('status') }}</div>@endif
+        @if ($errors->any())<div class="mb-6 p-4 bg-red-50 border border-red-200 text-sm text-red-800" role="alert">{{ $errors->first() }}</div>@endif
+        <nav class="flex flex-wrap gap-2 mb-8 text-xs">
+            <a href="{{ route('cafe-manager.menu-items.index') }}" class="px-3 py-2 bg-card border border-border hover:border-primary hover:text-primary">Makanan &amp; minuman</a>
+            <a href="{{ route('cafe-manager.menu-categories.index') }}" class="px-3 py-2 bg-card border border-border hover:border-primary hover:text-primary">Kategori</a>
+        </nav>
+        @yield('content')
+    </main>
+</body>
+</html>
