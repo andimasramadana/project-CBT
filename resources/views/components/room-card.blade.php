@@ -20,9 +20,9 @@
     <div class="p-4 flex-1 flex flex-col">
         <div class="flex items-center gap-2 mb-1.5">
             <span class="text-xs text-muted-foreground">{{ $room->type }}</span>
-            <div class="flex gap-0.5" aria-label="Rating {{ $room->rating_score }}">
-                @for ($star = 0; $star < 4; $star++)
-                    <x-icon name="star" class="w-3 h-3 fill-yellow-400 text-yellow-400" />
+            <div class="flex gap-0.5" aria-label="Rating {{ number_format((float) $room->rating_score, 1) }} dari 10">
+                @for ($star = 1; $star <= 5; $star++)
+                    <x-icon name="star" class="w-3 h-3 {{ $star <= (int) ceil((float) $room->rating_score / 2) ? 'fill-yellow-400 text-yellow-400' : 'text-muted-foreground/30' }}" />
                 @endfor
             </div>
             <span class="bg-[#003b95] text-white text-[9px] font-bold px-1.5 py-0.5 rounded-sm uppercase tracking-wider ml-1">Genius</span>

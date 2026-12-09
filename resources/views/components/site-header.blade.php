@@ -17,6 +17,11 @@
             'active' => request()->routeIs('cafe.*'),
         ],
         [
+            'label' => 'Pesanan Saya',
+            'url' => route('orders.history'),
+            'active' => request()->routeIs('orders.*'),
+        ],
+        [
             'label' => 'Tentang',
             'url' => route('about'),
             'active' => request()->routeIs('about'),
@@ -128,6 +133,7 @@
             <a href="{{ route('home') }}" class="px-4 py-2.5 rounded-full text-base font-medium transition-colors {{ request()->routeIs('home') ? 'bg-muted text-primary font-semibold' : 'text-foreground/80 hover:bg-muted/60 hover:text-primary' }}">Beranda</a>
             <a href="{{ route('rooms.index') }}" class="px-4 py-2.5 rounded-full text-base font-medium transition-colors {{ request()->routeIs('rooms.*') ? 'bg-muted text-primary font-semibold' : 'text-foreground/80 hover:bg-muted/60 hover:text-primary' }}">Kamar</a>
             <a href="{{ route('cafe.index') }}" class="px-4 py-2.5 rounded-full text-base font-medium transition-colors flex items-center gap-2 {{ request()->routeIs('cafe.*') ? 'bg-muted text-primary font-semibold' : 'text-foreground/80 hover:bg-muted/60 hover:text-primary' }}">Cafe &amp; Resto <x-icon name="coffee" class="w-4 h-4 text-orange-500" /></a>
+            <a href="{{ route('orders.history') }}" class="px-4 py-2.5 rounded-full text-base font-medium transition-colors {{ request()->routeIs('orders.*') ? 'bg-muted text-primary font-semibold' : 'text-foreground/80 hover:bg-muted/60 hover:text-primary' }}">Pesanan Saya</a>
             <a href="{{ route('about') }}" class="px-4 py-2.5 rounded-full text-base font-medium transition-colors {{ request()->routeIs('about') ? 'bg-muted text-primary font-semibold' : 'text-foreground/80 hover:bg-muted/60 hover:text-primary' }}">Tentang</a>
             <a href="{{ route('contact') }}" class="px-4 py-2.5 rounded-full text-base font-medium transition-colors {{ request()->routeIs('contact') ? 'bg-muted text-primary font-semibold' : 'text-foreground/80 hover:bg-muted/60 hover:text-primary' }}">Kontak</a>
             <a href="{{ route('favorites.index') }}" class="px-4 py-2.5 rounded-full text-base font-medium transition-colors flex items-center justify-between text-red-500 {{ $favoritesActive ? 'bg-red-500/10 font-semibold' : 'hover:bg-red-500/5' }}">

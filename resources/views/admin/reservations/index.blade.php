@@ -11,10 +11,10 @@
                 </div>
                 <div class="text-sm grid sm:grid-cols-3 gap-2 mb-4">
                     <span>{{ $reservation->items->first()?->room_name }}</span>
-                    <span>{{ $reservation->check_in?->format('d M Y') }} – {{ $reservation->check_out?->format('d M Y') }}</span>
+                    <span>{{ $reservation->check_in?->format('d M Y') }} – {{ $reservation->check_out?->format('d M Y') }} · Check-out {{ $reservation->checkout_time ?: '12:00' }}</span>
                     <span>{{ Number::currency($reservation->payments->first()?->amount ?? 0, 'IDR', 'id') }}</span>
                 </div>
-                @php($transitions = ['pending' => ['confirmed' => 'Konfirmasi', 'cancelled' => 'Batalkan'], 'confirmed' => ['checked_in' => 'Check-in', 'cancelled' => 'Batalkan'], 'checked_in' => ['completed' => 'Selesaikan'], 'completed' => [], 'cancelled' => []][$reservation->status] ?? [])
+                @php($transitions = ['pending' => ['confirmed' => 'Konfirmasi', 'cancelled' => 'Batalkan'], 'confirmed' => ['checked_in' => 'Check-in', 'completed' => 'Check-out / Selesaikan', 'cancelled' => 'Batalkan'], 'checked_in' => ['completed' => 'Check-out / Selesaikan'], 'completed' => [], 'cancelled' => []][$reservation->status] ?? [])
                 @if ($transitions)
                     <form method="POST" action="{{ route('admin.reservations.update', $reservation) }}" class="flex flex-wrap items-center gap-3">
                         @csrf @method('PATCH')

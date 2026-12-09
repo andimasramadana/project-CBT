@@ -38,6 +38,34 @@ class MidtransPaymentTest extends TestCase
         ]);
     }
 
+    private function authenticateAsGuest(): User
+    {
+        $guest = User::factory()->create(['role' => User::ROLE_GUEST]);
+        $this->actingAs($guest);
+
+        return $guest;
+    }
+
+    private function createConfirmedReservation(): Reservation
+    {
+        $this->authenticateAsGuest();
+        $this->post(route('booking.store'), [
+            'room_type_id' => 1,
+            'check_in' => now()->addDays(3)->toDateString(),
+            'check_out' => now()->addDays(4)->toDateString(),
+            'guest_count' => 1,
+            'name' => 'Tamu Kafe',
+            'email' => 'cafe-guest@example.test',
+            'phone' => '08123456789',
+            'payment_method' => 'bca',
+        ])->assertRedirect();
+
+        $reservation = Reservation::query()->firstOrFail();
+        $reservation->update(['status' => 'confirmed']);
+
+        return $reservation;
+    }
+
     public function test_booking_creates_midtrans_snap_token_and_renders_pay_button(): void
     {
         Http::fake([
@@ -47,6 +75,7 @@ class MidtransPaymentTest extends TestCase
             ], 201),
         ]);
 
+        $this->authenticateAsGuest();
         $response = $this->post(route('booking.store'), [
             'room_type_id' => 1,
             'check_in' => now()->addDays(2)->toDateString(),
@@ -85,6 +114,7 @@ class MidtransPaymentTest extends TestCase
             ], 500),
         ]);
 
+        $this->authenticateAsGuest();
         $response = $this->post(route('booking.store'), [
             'room_type_id' => 1,
             'check_in' => now()->addDays(2)->toDateString(),
@@ -114,11 +144,11 @@ class MidtransPaymentTest extends TestCase
             ], 201),
         ]);
 
+        $reservation = $this->createConfirmedReservation();
         $menuItem = MenuItem::query()->where('name', 'Nasi Goreng Hotel')->firstOrFail();
 
         $response = $this->post(route('cafe.orders.store'), [
-            'guest_name' => 'Tamu Kafe',
-            'room_number' => '205',
+            'reservation_id' => $reservation->id,
             'payment_method' => 'gopay',
             'items' => [
                 ['menu_item_id' => $menuItem->id, 'quantity' => 2],
@@ -145,6 +175,7 @@ class MidtransPaymentTest extends TestCase
             ], 201),
         ]);
 
+        $this->authenticateAsGuest();
         $this->post(route('booking.store'), [
             'room_type_id' => 1,
             'check_in' => now()->addDays(5)->toDateString(),
@@ -250,6 +281,7 @@ class MidtransPaymentTest extends TestCase
             ], 200),
         ]);
 
+        $this->authenticateAsGuest();
         $this->post(route('booking.store'), [
             'room_type_id' => 1,
             'check_in' => now()->addDays(8)->toDateString(),
@@ -305,6 +337,7 @@ class MidtransPaymentTest extends TestCase
             ], 201),
         ]);
 
+        $this->authenticateAsGuest();
         $this->post(route('booking.store'), [
             'room_type_id' => 1,
             'check_in' => now()->addDays(10)->toDateString(),

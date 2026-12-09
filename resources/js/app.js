@@ -151,6 +151,7 @@ document.querySelectorAll('[data-cafe-form]').forEach((form) => {
     const totalOutput = form.querySelector('[data-cart-total]');
     const emptyMessage = form.querySelector('[data-cart-empty]');
     const orderButton = form.querySelector('[data-order-submit]');
+    const reservationSelect = form.querySelector('[name="reservation_id"]');
 
     const renderCart = () => {
         cartContainer.replaceChildren();
@@ -201,8 +202,10 @@ document.querySelectorAll('[data-cafe-form]').forEach((form) => {
 
         totalOutput.textContent = formatIDR(total);
         emptyMessage.classList.toggle('hidden', cart.size > 0);
-        orderButton.disabled = cart.size === 0;
+        orderButton.disabled = cart.size === 0 || !reservationSelect || reservationSelect.value === '';
     };
+
+    reservationSelect?.addEventListener('change', renderCart);
 
     const makeQuantityButton = (label, id) => {
         const button = document.createElement('button');

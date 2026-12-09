@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\ClaimGuestOrders;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,7 +18,7 @@ class RegisteredUserController extends Controller
         return view('auth.register');
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, ClaimGuestOrders $claimGuestOrders): RedirectResponse
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -34,6 +35,11 @@ class RegisteredUserController extends Controller
 
         event(new Registered($user));
         Auth::login($user);
+        $claimGuestOrders->claim(
+            $user,
+            $request->session()->get('reservation_history', []),
+            $request->session()->get('cafe_order_history', []),
+        );
         $request->session()->regenerate();
 
         return to_route('home')->with('status', 'Akun berhasil dibuat. Selamat datang!');

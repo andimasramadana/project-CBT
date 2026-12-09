@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Reservation;
 use App\Models\Room;
+use App\Models\User;
 use Database\Seeders\RoomSeeder;
 use Database\Seeders\RoomTypeSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -29,6 +30,7 @@ class ReservationFlowTest extends TestCase
 
     public function test_booking_uses_server_price_and_keeps_payment_pending(): void
     {
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_GUEST]));
         $checkIn = now()->addDays(3)->toDateString();
         $checkOut = now()->addDays(5)->toDateString();
 
@@ -64,6 +66,7 @@ class ReservationFlowTest extends TestCase
 
     public function test_room_is_not_double_booked_for_overlapping_dates(): void
     {
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_GUEST]));
         Room::query()->delete();
         Room::query()->create([
             'room_type_id' => 1,
@@ -91,6 +94,7 @@ class ReservationFlowTest extends TestCase
 
     public function test_booking_rejects_guest_count_above_room_capacity(): void
     {
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_GUEST]));
         $this->post(route('booking.store'), [
             'room_type_id' => 1,
             'check_in' => now()->addDays(3)->toDateString(),
@@ -101,6 +105,14 @@ class ReservationFlowTest extends TestCase
             'phone' => '08123456789',
             'payment_method' => 'bri',
         ])->assertSessionHasErrors('guest_count');
+
+        $this->assertDatabaseCount('reservations', 0);
+    }
+
+    public function test_booking_page_and_submission_require_login(): void
+    {
+        $this->get(route('booking.create'))->assertRedirect(route('login'));
+        $this->post(route('booking.store'), [])->assertRedirect(route('login'));
 
         $this->assertDatabaseCount('reservations', 0);
     }

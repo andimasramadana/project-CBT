@@ -24,6 +24,8 @@ use App\Http\Controllers\ContactController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MidtransPaymentController;
+use App\Http\Controllers\OrderHistoryController;
+use App\Http\Controllers\PublicReviewController;
 use App\Http\Controllers\RoomController;
 use Illuminate\Support\Facades\Route;
 
@@ -37,18 +39,24 @@ Route::middleware('guest')->group(function (): void {
 Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->middleware('auth')->name('logout');
 Route::get('/rooms', [RoomController::class, 'index'])->name('rooms.index');
 Route::get('/rooms/{roomType}', [RoomController::class, 'show'])->name('rooms.show');
-Route::get('/booking', [BookingController::class, 'create'])->name('booking.create');
-Route::post('/booking', [BookingController::class, 'store'])->name('booking.store');
+Route::post('/rooms/{roomType}/reviews', [PublicReviewController::class, 'store'])
+    ->middleware(['auth', 'throttle:5,1'])
+    ->name('rooms.reviews.store');
+Route::middleware('auth')->group(function (): void {
+    Route::get('/booking', [BookingController::class, 'create'])->name('booking.create');
+    Route::post('/booking', [BookingController::class, 'store'])->name('booking.store');
+    Route::post('/cafe/orders', [CafeController::class, 'store'])->name('cafe.orders.store');
+});
 Route::get('/booking/{reservation}/confirmation', [BookingController::class, 'confirmation'])->name('booking.confirmation');
 Route::post('/payments/midtrans/notification', [MidtransPaymentController::class, 'notification'])->name('payment.notification');
 Route::get('/payments/finish', [MidtransPaymentController::class, 'finish'])->name('payment.finish');
 Route::post('/payments/{payment}/snap-token', [MidtransPaymentController::class, 'snapTokenForReservation'])->name('payment.snap-token');
 Route::get('/payments/{payment}/status', [MidtransPaymentController::class, 'status'])->name('payment.status');
 Route::get('/favorites', [FavoriteController::class, 'index'])->name('favorites.index');
+Route::get('/pesanan-saya', [OrderHistoryController::class, 'index'])->name('orders.history');
 Route::post('/favorites/{roomType}', [FavoriteController::class, 'store'])->name('favorites.store');
 Route::delete('/favorites/{roomType}', [FavoriteController::class, 'destroy'])->name('favorites.destroy');
 Route::get('/cafe', [CafeController::class, 'index'])->name('cafe.index');
-Route::post('/cafe/orders', [CafeController::class, 'store'])->name('cafe.orders.store');
 Route::post('/cafe/orders/{cafeOrder}/snap-token', [MidtransPaymentController::class, 'snapTokenForCafeOrder'])->name('cafe.orders.snap-token');
 Route::get('/cafe/orders/{cafeOrder}/status', [MidtransPaymentController::class, 'cafeOrderStatus'])->name('cafe.orders.status');
 Route::get('/about', [AboutController::class, 'index'])->name('about');

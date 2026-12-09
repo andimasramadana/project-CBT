@@ -9,6 +9,7 @@ use App\Models\Reservation;
 use App\Models\ReservationItem;
 use App\Models\Room;
 use App\Models\RoomType;
+use App\Models\User;
 use App\Services\MidtransService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -34,8 +35,11 @@ class BookingController extends Controller
     public function store(StoreReservationRequest $request, MidtransService $midtrans)
     {
         $data = $request->validated();
+        $userId = $request->user()?->role === User::ROLE_GUEST
+            ? $request->user()->getKey()
+            : null;
 
-        $reservation = DB::transaction(function () use ($data): Reservation {
+        $reservation = DB::transaction(function () use ($data, $userId): Reservation {
             $roomType = RoomType::query()
                 ->whereKey($data['room_type_id'])
                 ->where('is_active', true)
@@ -59,6 +63,9 @@ class BookingController extends Controller
                             ->where('check_out', '>', $data['check_in']);
                     });
                 })
+                ->withCount('reservationItems')
+                ->orderBy('reservation_items_count')
+                ->orderBy('room_number')
                 ->lockForUpdate()
                 ->first();
 
@@ -84,6 +91,7 @@ class BookingController extends Controller
 
             $reservation = Reservation::query()->create([
                 'guest_id' => $guest->id,
+                'user_id' => $userId,
                 'booking_code' => $bookingCode,
                 'check_in' => $data['check_in'],
                 'check_out' => $data['check_out'],
@@ -112,6 +120,14 @@ class BookingController extends Controller
 
             return $reservation;
         }, attempts: 3);
+
+        $reservationHistory = collect($request->session()->get('reservation_history', []))
+            ->push($reservation->getKey())
+            ->unique()
+            ->take(-50)
+            ->values()
+            ->all();
+        $request->session()->put('reservation_history', $reservationHistory);
 
         $redirect = redirect()->route('booking.confirmation', $reservation);
 

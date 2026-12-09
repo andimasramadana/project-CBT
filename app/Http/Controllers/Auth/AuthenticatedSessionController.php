@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\ClaimGuestOrders;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -16,7 +17,7 @@ class AuthenticatedSessionController extends Controller
         return view('auth.login');
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, ClaimGuestOrders $claimGuestOrders): RedirectResponse
     {
         $credentials = $request->validate([
             'email' => ['required', 'email'],
@@ -28,6 +29,12 @@ class AuthenticatedSessionController extends Controller
                 ->withErrors(['email' => 'Email atau kata sandi tidak cocok.'])
                 ->onlyInput('email');
         }
+
+        $claimGuestOrders->claim(
+            User::query()->findOrFail(Auth::id()),
+            $request->session()->get('reservation_history', []),
+            $request->session()->get('cafe_order_history', []),
+        );
 
         $request->session()->regenerate();
 

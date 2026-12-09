@@ -82,6 +82,7 @@
                     <a href="{{ route('cafe.index') }}" class="block w-full py-3 border border-border bg-background text-foreground font-bold rounded-sm hover:bg-secondary/60 transition-colors">Pesan Lagi</a>
                 </div>
             @else
+                @auth
                 <form data-cafe-form method="POST" action="{{ route('cafe.orders.store') }}" class="grid md:grid-cols-[1fr_360px] gap-10">
                     @csrf
                     <div class="space-y-12">
@@ -112,13 +113,29 @@
                         </div>
 
                         <div>
-                            <h2 class="font-serif text-2xl mb-4">Informasi Pemesan</h2>
-                            <div class="grid grid-cols-2 gap-4">
-                                <label class="block text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Nomor Kamar<input name="room_number" required value="{{ old('room_number') }}" class="w-full p-3 border border-border rounded-sm mt-1.5 text-sm font-sans uppercase focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary bg-background text-foreground" placeholder="Contoh: 101"></label>
-                                <label class="block text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Nama Tamu<input name="guest_name" required value="{{ old('guest_name') }}" class="w-full p-3 border border-border rounded-sm mt-1.5 text-sm font-sans focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary bg-background text-foreground" placeholder="Sesuai Reservasi"></label>
-                            </div>
-                            @error('room_number')<p class="text-xs text-red-700 mt-2">{{ $message }}</p>@enderror
-                            @error('guest_name')<p class="text-xs text-red-700 mt-2">{{ $message }}</p>@enderror
+                            <h2 class="font-serif text-2xl mb-2">Pilih Kamar</h2>
+                            <p class="text-sm text-muted-foreground mb-4">Pilih booking aktif Anda. Nama tamu dan nomor kamar akan terisi otomatis.</p>
+                            @if ($reservations->isNotEmpty())
+                                <label class="block text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Booking kamar
+                                    <select name="reservation_id" required class="w-full p-3 border border-border rounded-sm mt-1.5 text-sm font-sans focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary bg-background text-foreground">
+                                        <option value="">Pilih booking dan kamar</option>
+                                        @foreach ($reservations as $reservation)
+                                            @php($reservedRoom = $reservation->items->first()?->room)
+                                            @if ($reservedRoom)
+                                                <option value="{{ $reservation->id }}" @selected((string) old('reservation_id') === (string) $reservation->id)>
+                                                    {{ $reservation->booking_code }} · Kamar {{ $reservedRoom->room_number }} · {{ $reservation->guest->name }}
+                                                </option>
+                                            @endif
+                                        @endforeach
+                                    </select>
+                                </label>
+                            @else
+                                <div class="border border-border bg-card p-4 rounded-sm text-sm text-muted-foreground">
+                                    Belum ada booking aktif yang bisa dipilih. Silakan booking kamar dan tunggu konfirmasi terlebih dahulu.
+                                    <a href="{{ route('booking.create') }}" class="mt-2 inline-block font-semibold text-primary hover:underline">Booking kamar</a>
+                                </div>
+                            @endif
+                            @error('reservation_id')<p class="text-xs text-red-700 mt-2">{{ $message }}</p>@enderror
                         </div>
 
                         <div>
@@ -129,14 +146,15 @@
                                 <button data-payment-tab="card" type="button" class="p-3 border rounded-sm flex flex-col items-center gap-1 transition-colors bg-card hover:border-primary/50 border-border text-muted-foreground"><x-icon name="credit-card" class="w-[18px] h-[18px]" /><span class="text-[10px] font-bold uppercase">Kartu</span></button>
                             </div>
                             @foreach ([
-                                'transfer' => ['bca' => 'BCA', 'mandiri' => 'Mandiri', 'bni' => 'BNI', 'bri' => 'BRI'],
-                                'ewallet' => ['dana' => 'DANA', 'gopay' => 'GoPay', 'ovo' => 'OVO', 'shopeepay' => 'ShopeePay'],
-                                'card' => ['visa' => 'Visa', 'mastercard' => 'Mastercard'],
+                                'transfer' => ['bca' => ['BCA', 'https://www.bca.co.id/-/media/Feature/Card/List-Card/Tentang-BCA/Brand-Assets/Logo-BCA/Logo-BCA_Biru.png'], 'mandiri' => ['Mandiri', 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/Bank_Mandiri_logo_2016.svg/960px-Bank_Mandiri_logo_2016.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail'], 'bni' => ['BNI', 'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/Bank_Negara_Indonesia_logo_%282004%29.svg/960px-Bank_Negara_Indonesia_logo_%282004%29.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail'], 'bri' => ['BRI', 'https://upload.wikimedia.org/wikipedia/commons/2/2e/BRI_2020.svg']],
+                                'ewallet' => ['dana' => ['DANA', 'https://upload.wikimedia.org/wikipedia/commons/7/72/Logo_dana_blue.svg'], 'gopay' => ['GoPay', 'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b1/GoPay_logo.svg/1280px-GoPay_logo.svg.png?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail&_=20260819070802'], 'ovo' => ['OVO', 'https://upload.wikimedia.org/wikipedia/commons/e/eb/Logo_ovo_purple.svg'], 'shopeepay' => ['ShopeePay', 'https://upload.wikimedia.org/wikipedia/commons/f/fe/Shopee.svg']],
+                                'card' => ['visa' => ['Visa', 'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/Visa_Inc._logo_%282021%E2%80%93present%29.svg/960px-Visa_Inc._logo_%282021%E2%80%93present%29.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail'], 'mastercard' => ['Mastercard', 'https://upload.wikimedia.org/wikipedia/commons/2/2a/Mastercard-logo.svg']],
                             ] as $group => $methods)
                                 <div data-payment-methods="{{ $group }}" class="{{ $group === 'transfer' ? '' : 'hidden' }} mt-4 grid grid-cols-2 sm:grid-cols-3 gap-3">
-                                    @foreach ($methods as $method => $label)
-                                        <label class="cursor-pointer flex items-center justify-center p-4 border rounded-sm transition-all h-16 has-[:checked]:border-primary has-[:checked]:ring-1 has-[:checked]:bg-primary/5 border-border bg-card hover:border-primary/50">
+                                    @foreach ($methods as $method => [$label, $logo])
+                                        <label class="cursor-pointer flex flex-col items-center justify-center gap-2 p-3 border rounded-sm transition-all min-h-20 has-[:checked]:border-primary has-[:checked]:ring-1 has-[:checked]:bg-primary/5 border-border bg-card hover:border-primary/50">
                                             <input type="radio" name="payment_method" value="{{ $method }}" class="sr-only" @checked(old('payment_method', 'bca') === $method)>
+                                            <img src="{{ $logo }}" alt="Logo {{ $label }}" loading="lazy" class="h-7 max-w-full object-contain">
                                             <span class="text-[10px] font-bold uppercase">{{ $label }}</span>
                                         </label>
                                     @endforeach
@@ -156,6 +174,38 @@
                         <p class="text-[10px] text-center text-muted-foreground">Pembayaran diproses aman melalui Midtrans.</p>
                     </aside>
                 </form>
+                @else
+                    <div class="space-y-10">
+                        @foreach ($categories as $category)
+                            <section>
+                                <h2 class="font-serif text-2xl mb-4">{{ $category->name }}</h2>
+                                <div class="grid sm:grid-cols-2 gap-4">
+                                    @foreach ($category->items as $item)
+                                        <article class="border rounded-sm overflow-hidden flex bg-card border-border">
+                                            <img src="{{ $item->image_url }}" alt="{{ $item->name }}" class="w-24 object-cover" loading="lazy">
+                                            <div class="p-4 flex-1">
+                                                <div class="font-serif text-lg">{{ $item->name }}</div>
+                                                @if ($item->description)
+                                                    <p class="text-xs text-muted-foreground mt-1">{{ $item->description }}</p>
+                                                @endif
+                                                <div class="text-primary font-bold mt-1">{{ Number::currency($item->price, 'IDR', 'id') }}</div>
+                                            </div>
+                                        </article>
+                                    @endforeach
+                                </div>
+                            </section>
+                        @endforeach
+
+                        <div class="mx-auto max-w-xl rounded-sm border border-border bg-card p-6 text-center">
+                            <h2 class="font-serif text-2xl">Masuk untuk memesan</h2>
+                            <p class="mt-2 text-sm text-muted-foreground">Anda tetap bisa melihat menu. Untuk membuat pesanan, silakan masuk atau buat akun terlebih dahulu.</p>
+                            <div class="mt-5 flex justify-center gap-3">
+                                <a href="{{ route('login') }}" class="px-5 py-2 bg-primary text-primary-foreground">Masuk</a>
+                                <a href="{{ route('register') }}" class="px-5 py-2 border border-border">Buat akun</a>
+                            </div>
+                        </div>
+                    </div>
+                @endauth
             @endif
         </div>
     </section>

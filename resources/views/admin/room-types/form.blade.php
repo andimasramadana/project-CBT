@@ -7,14 +7,22 @@
         @csrf
         @if ($editing) @method('PUT') @endif
         <label class="text-sm">Nama<input name="name" value="{{ old('name', $roomType->name) }}" required class="input mt-1"></label>
-        <label class="text-sm">Slug<input name="slug" value="{{ old('slug', $roomType->slug) }}" class="input mt-1" placeholder="Otomatis dari nama"></label>
         <label class="text-sm">Tipe<input name="type" value="{{ old('type', $roomType->type) }}" required class="input mt-1"></label>
         <label class="text-sm">Tempat tidur<input name="bed" value="{{ old('bed', $roomType->bed) }}" required class="input mt-1"></label>
         <label class="text-sm">Harga per malam<input name="price" type="number" min="0" step="1" value="{{ old('price', $roomType->price) }}" required class="input mt-1"></label>
-        <label class="text-sm">Harga normal<input name="original_price" type="number" min="0" step="1" value="{{ old('original_price', $roomType->original_price) }}" class="input mt-1"></label>
+        <label class="text-sm">Harga normal (diskon coret)<input name="original_price" type="number" min="0" step="1" value="{{ old('original_price', $roomType->original_price) }}" class="input mt-1"></label>
         <label class="text-sm">Kapasitas<input name="capacity" type="number" min="1" max="16" value="{{ old('capacity', $roomType->capacity ?? 2) }}" required class="input mt-1"></label>
         <label class="text-sm">Luas (m²)<input name="size" type="number" min="1" value="{{ old('size', $roomType->size) }}" required class="input mt-1"></label>
-        <label class="text-sm">Rating<input name="rating_score" type="number" min="0" max="10" step="0.1" value="{{ old('rating_score', $roomType->rating_score ?? 0) }}" required class="input mt-1"></label>
+        @php($selectedRatingStars = (int) ceil((float) old('rating_stars', ($roomType->rating_score ?? 0) / 2)))
+        <label class="text-sm">Rating bintang
+            <select name="rating_stars" required class="input mt-1">
+                <option value="0" @selected($selectedRatingStars === 0)>Belum ada rating</option>
+                @foreach (range(1, 5) as $starCount)
+                    <option value="{{ $starCount }}" @selected($selectedRatingStars === $starCount)>{{ $starCount }} bintang</option>
+                @endforeach
+            </select>
+            @error('rating_stars')<span class="mt-1 block text-xs text-red-700">{{ $message }}</span>@enderror
+        </label>
         <label class="text-sm">Label rating<input name="rating_word" value="{{ old('rating_word', $roomType->rating_word) }}" required class="input mt-1"></label>
         <label class="text-sm">Jumlah ulasan<input name="reviews" type="number" min="0" value="{{ old('reviews', $roomType->reviews ?? 0) }}" required class="input mt-1"></label>
         <label class="text-sm">Jarak dari pusat kota<input name="distance" value="{{ old('distance', $roomType->distance) }}" required class="input mt-1"></label>
@@ -24,7 +32,6 @@
         @if ($roomType->image)
             <div class="md:col-span-2"><img src="{{ filter_var($roomType->image, FILTER_VALIDATE_URL) ? $roomType->image : asset('storage/'.$roomType->image) }}" alt="" class="h-32 object-cover"></div>
         @endif
-        <label class="text-sm">Urutan<input name="sort_order" type="number" min="0" value="{{ old('sort_order', $roomType->sort_order ?? 0) }}" required class="input mt-1"></label>
         <div class="flex gap-5 items-center text-sm">
             <label><input type="hidden" name="is_featured" value="0"><input type="checkbox" name="is_featured" value="1" @checked(old('is_featured', $roomType->is_featured ?? true))> Unggulan</label>
             <label><input type="hidden" name="is_active" value="0"><input type="checkbox" name="is_active" value="1" @checked(old('is_active', $roomType->is_active ?? true))> Aktif</label>

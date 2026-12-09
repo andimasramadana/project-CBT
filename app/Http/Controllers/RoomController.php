@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Reservation;
 use App\Models\RoomType;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\View\View;
 
 class RoomController extends Controller
 {
@@ -40,11 +43,31 @@ class RoomController extends Controller
         return view('pages.rooms.index', compact('rooms', 'filters'));
     }
 
-    public function show(RoomType $roomType)
+    public function show(Request $request, RoomType $roomType): View
     {
         abort_unless($roomType->is_active, 404);
         $roomType->load(['amenities', 'images']);
+        $reviews = $roomType->reviews()
+            ->where('is_approved', true)
+            ->with('guest')
+            ->latest()
+            ->get();
+        $reviewableReservations = collect();
 
-        return view('pages.rooms.show', ['room' => $roomType]);
+        if ($request->user()?->role === User::ROLE_GUEST) {
+            $reviewableReservations = Reservation::query()
+                ->where('user_id', $request->user()->getKey())
+                ->where('status', 'completed')
+                ->whereHas('items', fn (Builder $query) => $query->where('room_type_id', $roomType->getKey()))
+                ->whereDoesntHave('review')
+                ->latest()
+                ->get();
+        }
+
+        return view('pages.rooms.show', [
+            'room' => $roomType,
+            'reviews' => $reviews,
+            'reviewableReservations' => $reviewableReservations,
+        ]);
     }
 }

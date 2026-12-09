@@ -33,6 +33,85 @@
                     <li>Pembatalan gratis hingga 24 jam sebelum check-in.</li>
                     <li>Anak di bawah 6 tahun gratis menginap bersama orang tua.</li>
                 </ul>
+
+                <section class="mt-12 border-t border-border pt-8">
+                    <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Pengalaman Tamu</p>
+                            <h2 class="mt-1 font-serif text-3xl">Rating &amp; Ulasan</h2>
+                        </div>
+                        <div class="text-right">
+                            <p class="font-serif text-3xl text-primary">{{ number_format((float) $room->rating_score, 1) }}<span class="text-base text-muted-foreground">/10</span></p>
+                            <p class="text-xs text-muted-foreground">{{ $room->reviews }} ulasan disetujui</p>
+                        </div>
+                    </div>
+
+                    @auth
+                        @if (auth()->user()->isGuest())
+                            @if ($reviewableReservations->isNotEmpty())
+                                <form method="POST" action="{{ route('rooms.reviews.store', $room) }}" class="mb-8 rounded-sm border border-border bg-card p-5 md:p-6">
+                                    @csrf
+                                    <h3 class="font-serif text-xl">Bagikan pengalaman menginap Anda</h3>
+                                    <p class="mt-1 text-sm text-muted-foreground">Ulasan dapat dikirim setelah booking selesai dan akan ditampilkan setelah disetujui admin.</p>
+                                    <div class="mt-5 grid gap-4 sm:grid-cols-2">
+                                        <label class="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">Booking selesai
+                                            <select name="reservation_id" required class="mt-1.5 w-full rounded-sm border border-border bg-background p-3 text-sm font-normal text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
+                                                <option value="">Pilih booking</option>
+                                                @foreach ($reviewableReservations as $reservation)
+                                                    <option value="{{ $reservation->id }}" @selected((string) old('reservation_id') === (string) $reservation->id)>
+                                                        {{ $reservation->booking_code }} · {{ $reservation->check_in->format('d M Y') }} – {{ $reservation->check_out->format('d M Y') }}
+                                                    </option>
+                                                @endforeach
+                                            </select>
+                                            @error('reservation_id')<span class="mt-1 block text-xs text-red-700">{{ $message }}</span>@enderror
+                                        </label>
+                                        <label class="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">Rating
+                                            <select name="rating" required class="mt-1.5 w-full rounded-sm border border-border bg-background p-3 text-sm font-normal text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
+                                                <option value="">Pilih rating</option>
+                                                @foreach (range(5, 1) as $rating)
+                                                    <option value="{{ $rating }}" @selected((string) old('rating') === (string) $rating)>{{ $rating }} dari 5 bintang</option>
+                                                @endforeach
+                                            </select>
+                                            @error('rating')<span class="mt-1 block text-xs text-red-700">{{ $message }}</span>@enderror
+                                        </label>
+                                    </div>
+                                    <label class="mt-4 block text-xs font-semibold uppercase tracking-wider text-muted-foreground">Ulasan
+                                        <textarea name="comment" required minlength="5" maxlength="1500" rows="4" class="mt-1.5 w-full rounded-sm border border-border bg-background p-3 text-sm font-normal text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary" placeholder="Ceritakan pengalaman Anda selama menginap...">{{ old('comment') }}</textarea>
+                                        @error('comment')<span class="mt-1 block text-xs text-red-700">{{ $message }}</span>@enderror
+                                    </label>
+                                    <button type="submit" class="mt-4 rounded-sm bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90">Kirim Ulasan</button>
+                                </form>
+                            @else
+                                <div class="mb-8 rounded-sm border border-border bg-secondary/30 p-4 text-sm text-muted-foreground">Form ulasan akan tersedia setelah Anda menyelesaikan booking kamar ini.</div>
+                            @endif
+                        @endif
+                    @else
+                        <div class="mb-8 rounded-sm border border-border bg-secondary/30 p-4 text-sm text-muted-foreground">
+                            <a href="{{ route('login') }}" class="font-semibold text-primary hover:underline">Masuk</a> ke akun tamu untuk mengirim ulasan setelah booking selesai.
+                        </div>
+                    @endauth
+
+                    <div class="space-y-4">
+                        @forelse ($reviews as $review)
+                            <article class="rounded-sm border border-border bg-card p-5">
+                                <div class="flex flex-wrap items-start justify-between gap-3">
+                                    <div>
+                                        <h3 class="font-semibold">{{ $review->guest?->name ?? 'Tamu' }}</h3>
+                                        <div class="mt-1 flex items-center gap-1" aria-label="Rating {{ $review->rating }} dari 5">
+                                            @foreach (range(1, 5) as $star)
+                                                <x-icon name="star" class="h-4 w-4 {{ $star <= $review->rating ? 'fill-yellow-400 text-yellow-400' : 'text-muted-foreground/30' }}" />
+                                            @endforeach
+                                        </div>
+                                    </div>
+                                    <time class="text-xs text-muted-foreground">{{ $review->created_at?->format('d M Y') }}</time>
+                                </div>
+                                <p class="mt-4 whitespace-pre-line text-sm leading-relaxed text-foreground/80">{{ $review->comment }}</p>
+                            </article>
+                        @empty
+                            <div class="rounded-sm border border-dashed border-border p-6 text-center text-sm text-muted-foreground">Belum ada ulasan untuk tipe kamar ini.</div>
+                        @endforelse
+                    </div>
+                </section>
             </div>
             <aside class="md:sticky md:top-24 self-start bg-card border border-border rounded-sm p-6 shadow-[var(--shadow-soft)]">
                 <div class="text-sm text-muted-foreground">Mulai dari</div>

@@ -23,4 +23,9 @@ class Review extends Model
     {
         return $this->belongsTo(Guest::class);
     }
+
+    public function reservation(): BelongsTo
+    {
+        return $this->belongsTo(Reservation::class);
+    }
 }

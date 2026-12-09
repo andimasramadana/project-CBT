@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Amenity;
 use App\Models\Review;
+use App\Models\RoomType;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -20,7 +21,7 @@ class AdminAccessTest extends TestCase
         $this->actingAs($user)->get(route('admin.dashboard'))->assertForbidden();
     }
 
-    public function test_admin_can_sign_in_and_create_a_room_type(): void
+    public function test_admin_can_create_and_update_a_room_type_without_slug_or_order_inputs_and_choose_stars(): void
     {
         User::factory()->create([
             'name' => 'Hotel Admin',
@@ -34,9 +35,14 @@ class AdminAccessTest extends TestCase
             'password' => 'secret-password',
         ])->assertRedirect(route('admin.dashboard'));
 
-        $this->post(route('admin.room-types.store'), [
+        $this->get(route('admin.room-types.create'))
+            ->assertOk()
+            ->assertDontSee('name="slug"', false)
+            ->assertDontSee('name="sort_order"', false)
+            ->assertSee('name="rating_stars"', false);
+
+        $roomTypeData = [
             'name' => 'Executive Room',
-            'slug' => 'executive-room',
             'type' => 'Kamar Hotel',
             'description' => 'Kamar uji untuk administrasi.',
             'price' => 500000,
@@ -45,20 +51,70 @@ class AdminAccessTest extends TestCase
             'bed' => '1 King Bed',
             'capacity' => 2,
             'size' => 32,
-            'rating_score' => 8.5,
+            'rating_stars' => 5,
             'rating_word' => 'Baik',
             'reviews' => 0,
             'distance' => '1 km dari pusat kota',
             'is_featured' => 1,
             'is_active' => 1,
-            'sort_order' => 0,
             'amenities' => [],
+        ];
+
+        $this->post(route('admin.room-types.store'), $roomTypeData)->assertRedirect();
+        $this->assertDatabaseHas('room_types', [
+            'name' => 'Executive Room',
+            'slug' => 'executive-room',
+            'rating_score' => 10.0,
+            'price' => 500000,
+            'image' => 'https://images.example.test/room.jpg',
+            'sort_order' => 0,
+        ]);
+
+        $roomType = RoomType::query()->where('name', 'Executive Room')->firstOrFail();
+        $this->get(route('admin.room-types.edit', $roomType))
+            ->assertOk()
+            ->assertDontSee('name="slug"', false)
+            ->assertDontSee('name="sort_order"', false)
+            ->assertSee('name="rating_stars"', false);
+
+        $this->put(route('admin.room-types.update', $roomType), [
+            ...$roomTypeData,
+            'name' => 'Executive Suite',
+            'rating_stars' => 3,
         ])->assertRedirect();
 
         $this->assertDatabaseHas('room_types', [
+            'id' => $roomType->id,
+            'name' => 'Executive Suite',
             'slug' => 'executive-room',
-            'price' => 500000,
-            'image' => 'https://images.example.test/room.jpg',
+            'rating_score' => 6.0,
+            'sort_order' => 0,
+        ]);
+
+        $review = Review::query()->create([
+            'room_type_id' => $roomType->id,
+            'rating' => 5,
+            'comment' => 'Pengalaman menginap yang menyenangkan.',
+        ]);
+        $this->patch(route('admin.reviews.update', $review), ['is_approved' => true])
+            ->assertRedirect(route('admin.reviews.index'));
+
+        $this->assertDatabaseHas('room_types', [
+            'id' => $roomType->id,
+            'rating_score' => 6.0,
+            'rating_word' => 'Baik',
+            'reviews' => 1,
+        ]);
+
+        $this->post(route('admin.room-types.store'), [
+            ...$roomTypeData,
+            'name' => 'Superior Room',
+            'rating_stars' => 2,
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('room_types', [
+            'name' => 'Superior Room',
+            'sort_order' => 1,
         ]);
     }
 

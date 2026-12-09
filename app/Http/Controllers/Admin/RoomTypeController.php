@@ -36,9 +36,11 @@ class RoomTypeController extends Controller
             $amenityIds = $data['amenities'] ?? [];
             $imageFile = $data['image_file'] ?? null;
             $imageUrl = $data['image_url'] ?? null;
-            unset($data['amenities'], $data['image_file'], $data['image_url']);
+            $data['rating_score'] = (int) $data['rating_stars'] * 2;
+            unset($data['amenities'], $data['image_file'], $data['image_url'], $data['rating_stars']);
 
-            $data['slug'] = Str::slug($data['slug'] ?: $data['name']);
+            $data['slug'] = Str::slug(($data['slug'] ?? null) ?: $data['name']);
+            $data['sort_order'] = (RoomType::query()->max('sort_order') ?? -1) + 1;
             $data['image'] = $imageFile ? $this->storeImage($imageFile) : $imageUrl;
 
             $roomType = RoomType::query()->create($data);
@@ -65,9 +67,10 @@ class RoomTypeController extends Controller
             $amenityIds = $data['amenities'] ?? [];
             $imageFile = $data['image_file'] ?? null;
             $imageUrl = $data['image_url'] ?? null;
-            unset($data['amenities'], $data['image_file'], $data['image_url']);
+            $data['rating_score'] = (int) $data['rating_stars'] * 2;
+            unset($data['amenities'], $data['image_file'], $data['image_url'], $data['rating_stars']);
 
-            $data['slug'] = Str::slug($data['slug'] ?: $data['name']);
+            $data['slug'] = Str::slug(($data['slug'] ?? null) ?: ($roomType->slug ?: $data['name']));
             if ($imageFile) {
                 $data['image'] = $this->storeImage($imageFile);
             } elseif ($imageUrl) {

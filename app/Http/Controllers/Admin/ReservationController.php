@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Reservation;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -17,7 +18,7 @@ class ReservationController extends Controller
         return view('admin.reservations.index', compact('reservations'));
     }
 
-    public function update(Request $request, Reservation $reservation)
+    public function update(Request $request, Reservation $reservation): RedirectResponse
     {
         $data = $request->validate([
             'status' => ['required', 'in:confirmed,checked_in,completed,cancelled'],
@@ -27,7 +28,7 @@ class ReservationController extends Controller
             $reservation = Reservation::query()->lockForUpdate()->findOrFail($reservation->id);
             $allowedTransitions = [
                 'pending' => ['confirmed', 'cancelled'],
-                'confirmed' => ['checked_in', 'cancelled'],
+                'confirmed' => ['checked_in', 'completed', 'cancelled'],
                 'checked_in' => ['completed'],
                 'completed' => [],
                 'cancelled' => [],
@@ -39,9 +40,10 @@ class ReservationController extends Controller
                 ]);
             }
 
-            if ($data['status'] === 'confirmed' && ! $reservation->payments()->where('status', 'paid')->exists()) {
+            if (in_array($data['status'], ['confirmed', 'completed'], true)
+                && ! $reservation->payments()->where('status', 'paid')->exists()) {
                 throw ValidationException::withMessages([
-                    'status' => 'Verifikasi pembayaran sebelum mengonfirmasi reservasi.',
+                    'status' => 'Verifikasi pembayaran sebelum mengonfirmasi atau menyelesaikan reservasi.',
                 ]);
             }
 

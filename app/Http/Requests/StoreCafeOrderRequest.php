@@ -23,8 +23,7 @@ class StoreCafeOrderRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'guest_name' => ['required', 'string', 'max:150'],
-            'room_number' => ['required', 'string', 'max:20'],
+            'reservation_id' => ['required', 'integer', 'exists:reservations,id'],
             'payment_method' => ['required', 'in:bca,mandiri,bni,bri,dana,gopay,ovo,shopeepay,visa,mastercard'],
             'items' => ['required', 'array', 'min:1', 'max:20'],
             'items.*.menu_item_id' => ['required', 'integer', 'distinct', 'exists:menu_items,id'],
